@@ -1,4 +1,4 @@
-{% extends 'shop/home.html' %}
+{% extends 'shop/base.html' %}
 {% load static %}
 
 {% block content %}
@@ -25,7 +25,7 @@
             <form class="sidebar-other"
                   id="productFilterForm"
                   method="get"
-                  action="{% url 'products' %}">
+                  action="{% url 'shop:products' %}">
 
                 <h2>БУСАД</h2>
 
@@ -69,7 +69,7 @@
                     Шүүх
                 </button>
 
-                <a class="filter-reset" href="{% url 'products' %}">
+                <a class="filter-reset" href="{% url 'shop:products' %}">
                     Шүүлтүүр арилгах
                 </a>
             </form>
@@ -86,7 +86,7 @@
                 <form class="products-controls"
                       id="productSearchForm"
                       method="get"
-                      action="{% url 'products' %}">
+                      action="{% url 'shop:products' %}">
 
                     <input type="hidden"
                            name="category"
@@ -160,12 +160,12 @@
 
                     <div class="product-image">
                         <img class="image-main"
-                             src="{% static product.image %}"
+                             src="{{ product.image }}"
                              alt="{{ product.name }}"
                              loading="lazy">
 
                         <img class="image-hover"
-                             src="{% static product.hover_image %}"
+                             src="{{ product.hover_image }}"
                              alt=""
                              aria-hidden="true"
                              loading="lazy">
@@ -201,7 +201,7 @@
                 {% empty %}
                 <div class="products-empty">
                     <p>Тохирох бараа олдсонгүй.</p>
-                    <a href="{% url 'products' %}">
+                    <a href="{% url 'shop:products' %}">
                         Бүх бүтээгдэхүүн харах
                     </a>
                 </div>

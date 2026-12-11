@@ -1,4 +1,4 @@
-{% extends 'shop/home.html' %}
+{% extends 'shop/base.html' %}
 
 {% block title %}Миний сагс | KEF CLOTHING{% endblock %}
 
@@ -36,12 +36,12 @@
 
                 <a class="black-button"
                 id="continueCheckout"
-                href="{% url 'checkout' %}">
+                href="{% url 'shop:checkout' %}">
                     Захиалга үргэлжлүүлэх
                 </a>
 
                 <a class="cart-continue-shopping"
-                href="{% url 'products' %}">
+                href="{% url 'shop:products' %}">
                     Үргэлжлүүлэн дэлгүүр хэсэх
                 </a>
             </aside>

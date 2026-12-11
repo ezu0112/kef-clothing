@@ -1,0 +1,139 @@
+{% load static %}
+<!-- HEADER -->
+<header class="site-header">
+    <div class="container">
+
+        <div class="header-top">
+
+            <!-- ЛОГО -->
+            <a class="brand" href="{% url 'shop:home' %}">
+                <img src="{% static 'shop/images/logo.jpg' %}"
+                     alt="KEF лого">
+                <span>KEF CLOTHING</span>
+            </a>
+
+            <!-- БАРУУН ДЭЭД ТОВЧНУУД -->
+            <div class="header-actions">
+
+                <!-- ХАЙЛТ -->
+                <button id="openSearch" class="header-icon-button" type="button" aria-label="Бараа хайх">
+                    <img src="{% static 'shop/images/haih.png' %}"
+                         alt="">
+                </button>
+
+                <!-- ХЭРЭГЛЭГЧ -->
+                <a href="{% url 'shop:account' %}" class="header-icon-button" aria-label="Хэрэглэгчийн хэсэг">
+                    <img src="{% static 'shop/images/hun.png' %}"
+                         alt="">
+                </a>
+
+                <!-- САГС -->
+                <div class="header-cart-wrapper">
+
+                    <button id="openCart" class="header-icon-button" type="button"
+                        aria-expanded="false" aria-controls="miniCart">
+
+                        <img src="{% static 'shop/images/sags.png' %}"
+                             alt="">
+
+                        <span class="header-cart-count"
+                              id="headerCartCount"
+                              aria-live="polite"
+                              hidden>
+                            0
+                        </span>
+                    </button>
+
+                    <!-- ЖИЖИГ САГСНЫ ЦОНХ -->
+                    <section class="mini-cart"
+                             id="miniCart"
+                             aria-label="Таны сагс"
+                             hidden>
+
+                        <div class="mini-cart-heading">
+                            <h2>
+                                Таны сагс
+                                (<span id="miniCartCount">0</span>)
+                            </h2>
+
+                            <button class="plain-close"
+                                    id="closeCart"
+                                    type="button"
+                                    aria-label="Сагс хаах">
+                                ×
+                            </button>
+                        </div>
+
+                        <div class="mini-cart-items"
+                             id="miniCartItems">
+                        </div>
+
+                        <div class="mini-cart-total">
+                            <span>Барааны дүн</span>
+                            <strong id="miniCartTotal">0₮</strong>
+                        </div>
+
+                        <a class="black-button"
+                           href="{% url 'shop:cart' %}">
+                            Сагс харах
+                        </a>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- BANNER -->
+        {% if not is_product_detail and not hide_banner %}
+        <img class="banner"
+             src="{% static 'shop/images/banner.jpg' %}"
+             alt="KEF хувцасны цуглуулга">
+        {% endif %}
+
+        <!-- ҮНДСЭН ЦЭС -->
+        <nav class="navigation" aria-label="Үндсэн цэс">
+            <div class="nav-links">
+
+                <a href="{% url 'shop:home' %}"
+                   class="{% if request.path == '/' %}active{% endif %}"
+                   {% if request.path == '/' %}aria-current="page"{% endif %}>
+                    Нүүр
+                </a>
+
+                <a href="{% url 'shop:products' %}"
+                   class="{% if request.path == '/products/' or is_product_detail %}active{% endif %}"
+                   {% if request.path == '/products/' or is_product_detail %}aria-current="page"{% endif %}>
+                    Бүтээгдэхүүн
+                </a>
+
+                <a href="{% url 'shop:videos' %}"
+                   class="{% if request.path == '/videos/' %}active{% endif %}"
+                   {% if request.path == '/videos/' %}aria-current="page"{% endif %}>
+                    Бичлэг
+                </a>
+
+                <a href="{% url 'shop:articles' %}"
+                   class="{% if request.path == '/articles/' %}active{% endif %}"
+                   {% if request.path == '/articles/' %}aria-current="page"{% endif %}>
+                    Нийтлэл
+                </a>
+
+                <a href="{% url 'shop:about' %}"
+                   class="{% if request.path == '/about/' %}active{% endif %}"
+                   {% if request.path == '/about/' %}aria-current="page"{% endif %}>
+                    Тухай
+                </a>
+
+            </div>
+
+            <a class="sale-link"
+               href="{% url 'shop:products' %}?sale=1">
+                Хямдрал
+            </a>
+        </nav>
+
+    </div>
+</header>

@@ -1,0 +1,101 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Бүтээгдэхүүн устгах | KEF CLOTHING{% endblock %}
+
+{% block content %}
+
+<style>
+    .delete-page {
+        max-width: 600px;
+        padding: 40px 25px;
+        margin: 60px auto;
+        text-align: center;
+        border: 1px solid #ddd;
+    }
+
+    .delete-page h1 {
+        font-size: 26px;
+        font-weight: 500;
+    }
+
+    .delete-page img {
+        width: 150px;
+        height: 190px;
+        object-fit: cover;
+        margin: 25px 0;
+    }
+
+    .delete-warning {
+        color: #b91c1c;
+        margin: 20px 0;
+    }
+
+    .delete-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 30px;
+    }
+
+    .delete-confirm {
+        background: #b91c1c;
+        color: white;
+        border: 1px solid #b91c1c;
+        padding: 12px 25px;
+        cursor: pointer;
+    }
+
+    .delete-cancel {
+        color: #111;
+        border: 1px solid #111;
+        padding: 12px 25px;
+        text-decoration: none;
+    }
+</style>
+
+<main class="delete-page">
+
+    <h1>Бүтээгдэхүүн устгах</h1>
+
+    {% if object.image %}
+    <img src="{{ object.image.url }}"
+         alt="{{ object.name }}">
+    {% endif %}
+
+    <h2>{{ object.name }}</h2>
+
+    <p>{{ object.price|floatformat:0 }}₮</p>
+
+    <p>
+        Та энэ бүтээгдэхүүнийг устгахдаа итгэлтэй байна уу?
+    </p>
+
+    <p class="delete-warning">
+        Устгасан мэдээллийг буцаах боломжгүй.
+    </p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <div class="delete-actions">
+
+            <button type="submit"
+                    class="delete-confirm">
+                УСТГАХ
+            </button>
+
+            <a class="delete-cancel"
+               href="{% url 'shop:product_manage' %}">
+                ЦУЦЛАХ
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+{% endblock %}

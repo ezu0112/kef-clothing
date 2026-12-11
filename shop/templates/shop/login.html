@@ -1,4 +1,4 @@
-{% extends 'shop/home.html' %}
+{% extends 'shop/base.html' %}
 
 {% block title %}Нэвтрэх | KEF CLOTHING{% endblock %}
 
@@ -42,11 +42,11 @@
 
         <div class="auth-divider">эсвэл</div>
 
-        <a class="auth-secondary" href="{% url 'register' %}">
+        <a class="auth-secondary" href="{% url 'shop:register' %}">
             Шинээр бүртгүүлэх
         </a>
 
-        <a class="auth-secondary" href="{% url 'products' %}">
+        <a class="auth-secondary" href="{% url 'shop:products' %}">
             Зочноор үргэлжлүүлэх
         </a>
     </section>

@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from django.http import Http404
 from django.http import JsonResponse
 from django.templatetags.static import static
@@ -6,11 +6,55 @@ from django.urls import reverse
 from django.shortcuts import redirect
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.forms import UserCreationForm
+from .models import Category, Product
+from .recommendation import recommend_products
+import logging
+from django.db.models import Q, F
+
+logger = logging.getLogger(__name__)
+from django.views.generic import (
+    ListView,
+    CreateView,
+    UpdateView,
+    DeleteView
+)
+
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin,
+    UserPassesTestMixin
+)
+
+from django.urls import reverse_lazy
+from django.contrib import messages
+from django.db.models.deletion import ProtectedError
+from .forms import ProductForm
 
 # НҮҮР ХУУДАС
 def home(request):
-    return render(request, "shop/home.html")
 
+    items, categories = get_catalog()
+
+    featured_products = [
+        item for item in items
+        if item['featured']
+    ]
+
+    sale_products = [
+        item for item in items
+        if item['old_price']
+        and item['old_price'] > item['price']
+    ]
+
+    latest_products = [
+        item for item in items
+        if item['is_new']
+    ]
+
+    return render(request, "shop/home.html", {
+        'featured_products': featured_products,
+        'sale_products': sale_products,
+        'latest_products': latest_products,
+    })
 
 # БИЧЛЭГ
 def videos(request):
@@ -28,7 +72,7 @@ def about(request):
 
 
 # БАРААНЫ НЭГДСЭН МЭДЭЭЛЭЛ
-def get_catalog():
+def legacy_catalog():
     # Нэр, үнэ, зургийн нэр, ангилал,
     # дууссан, онцлох, бестселлер, хуучин үнэ
     product_data = [
@@ -204,19 +248,101 @@ def get_catalog():
     return items, categories
 
 
+def get_catalog(products=None):
+
+    if products is None:
+
+        products = Product.objects.filter(
+            is_active=True
+        ).select_related('category').order_by('id')
+    categories = [('', 'Бүгд')]
+
+    categories += list(
+        Category.objects.values_list('slug', 'name')
+    )
+
+    items = []
+
+    for product in products:
+
+        discount = 0
+
+        if product.old_price and product.old_price > product.price:
+            discount = round(
+                (product.old_price - product.price)
+                / product.old_price * 100
+            )
+
+        image_url = (
+            product.image.url if product.image else ''
+        )
+
+        hover_url = (
+            product.hover_image.url
+            if product.hover_image
+            else image_url
+        )
+
+        items.append({
+            'id': product.id,
+            'slug': product.slug,
+            'name': product.name,
+            'description': product.description,
+
+            'price': product.price,
+            'price_text': f'{product.price:,.0f}₮',
+
+            'old_price': product.old_price,
+            'old_price_text': (
+                f'{product.old_price:,.0f}₮'
+                if product.old_price else ''
+            ),
+
+            'discount': discount,
+
+            'image': image_url,
+            'hover_image': hover_url,
+
+            'category': product.category.slug,
+
+            'sold_out': product.stock == 0,
+            'featured': product.is_featured,
+            'is_new': product.is_new,
+
+            'bestseller': product.is_bestseller,
+
+            'sizes': product.sizes.split(','),
+        })
+
+    return items, categories
+
+
+
 # БҮТЭЭГДЭХҮҮНИЙ ЖАГСААЛТ
 def products(request):
-    items, categories = get_catalog()
 
     query = request.GET.get("q", "").strip()
     category = request.GET.get("category", "")
     sort = request.GET.get("sort", "newest")
 
+    min_price = request.GET.get("min_price", "")
+    max_price = request.GET.get("max_price", "")
+
     sale_only = request.GET.get("sale") == "1"
     featured_only = request.GET.get("featured") == "1"
     bestseller_only = request.GET.get("bestseller") == "1"
 
-    # Ангиллын утгыг шалгах
+    # Database-аас бүтээгдэхүүн авах
+    queryset = Product.objects.filter(
+        is_active=True
+    ).select_related("category")
+
+    categories = [("", "Бүгд")]
+
+    categories += list(
+        Category.objects.values_list("slug", "name")
+    )
+
     valid_categories = {
         value for value, label in categories
     }
@@ -226,85 +352,102 @@ def products(request):
 
     # Ангиллаар шүүх
     if category == "outlet":
-        items = [
-            item for item in items
-            if item["old_price"]
-        ]
+
+        queryset = queryset.filter(
+            old_price__gt=F("price")
+        )
+
     elif category:
-        items = [
-            item for item in items
-            if item["category"] == category
-        ]
 
-    # Нэрээр хайх
+        queryset = queryset.filter(
+            category__slug=category
+        )
+
+    # Нэр, тайлбар, өнгөөр хайх
     if query:
-        items = [
-            item for item in items
-            if query.casefold() in item["name"].casefold()
-        ]
 
-    # Хямдралтай
+        queryset = queryset.filter(
+            Q(name__icontains=query) |
+            Q(description__icontains=query) |
+            Q(color__icontains=query) |
+            Q(category__name__icontains=query)
+        )
+
+    # Хямдралтай бүтээгдэхүүн
     if sale_only:
-        items = [
-            item for item in items
-            if item["old_price"]
-        ]
 
-    # Онцлох
+        queryset = queryset.filter(
+            old_price__gt=F("price")
+        )
+
+    # Онцлох бүтээгдэхүүн
     if featured_only:
-        items = [
-            item for item in items
-            if item["featured"]
-        ]
 
-    # Бестселлер
+        queryset = queryset.filter(
+            is_featured=True
+        )
+
+    # Доод үнэ
+    if min_price:
+
+        try:
+            queryset = queryset.filter(
+                price__gte=int(min_price)
+            )
+        except ValueError:
+            min_price = ""
+
+    # Дээд үнэ
+    if max_price:
+
+        try:
+            queryset = queryset.filter(
+                price__lte=int(max_price)
+            )
+        except ValueError:
+            max_price = ""
+
+    # Эрэмбэлэх
+    sort_options = {
+        "newest": "-created_at",
+        "oldest": "created_at",
+        "az": "name",
+        "za": "-name",
+        "price_asc": "price",
+        "price_desc": "-price",
+    }
+
+    queryset = queryset.order_by(
+        sort_options.get(sort, "-created_at")
+    )
+
+    # HTML-д дамжуулах бүтэц
+    items, categories = get_catalog(queryset)
+
+    # Bestseller шүүлт
     if bestseller_only:
+
         items = [
             item for item in items
             if item["bestseller"]
         ]
 
-    # Жагсаалтын үндсэн дарааллыг шинэ нь эхэнд гэж ашиглана
-    if sort == "oldest":
-        items.sort(
-            key=lambda item: item["id"],
-            reverse=True
-        )
-
-    elif sort == "az":
-        items.sort(
-            key=lambda item: item["name"].casefold()
-        )
-
-    elif sort == "za":
-        items.sort(
-            key=lambda item: item["name"].casefold(),
-            reverse=True
-        )
-
-    elif sort == "price_asc":
-        items.sort(
-            key=lambda item: item["price"]
-        )
-
-    elif sort == "price_desc":
-        items.sort(
-            key=lambda item: item["price"],
-            reverse=True
-        )
-
-    category_name = dict(categories).get(category, "Бүгд")
+    category_name = dict(categories).get(
+        category, "Бүгд"
+    )
 
     if category:
         page_heading = category_name
     else:
         page_heading = "Бүх бүтээгдэхүүн"
 
-    # Ангилал солиход бусад шүүлтүүрийг хадгалах
+    # Ангиллын холбоосууд
     category_links = []
 
     for value, label in categories:
+
         params = request.GET.copy()
+
         params["category"] = value
         params.pop("page", None)
 
@@ -324,63 +467,105 @@ def products(request):
         "sale_only": sale_only,
         "featured_only": featured_only,
         "bestseller_only": bestseller_only,
+        "min_price": min_price,
+        "max_price": max_price,
+        "result_count": len(items),
     })
-
 
 # БАРААНЫ ДЭЛГЭРЭНГҮЙ
 def product_detail(request, product_id):
+
+    # Бүтээгдэхүүнийг database-аас авах
+    db_product = get_object_or_404(
+        Product,
+        pk=product_id,
+        is_active=True
+    )
+
     items, categories = get_catalog()
 
     product = next(
-        (
-            item for item in items
-            if item["id"] == product_id
-        ),
-        None
+        item for item in items
+        if item["id"] == db_product.id
     )
 
-    if product is None:
-        raise Http404("Бараа олдсонгүй.")
-
-    # Одоогоор сонгож болох жишиг хэмжээнүүд
-    sizes = ["XS", "S", "M", "L", "XL"]
+    sizes = product["sizes"]
 
     is_polo = "polo shirt" in product["name"].lower()
 
-    if is_polo:
-        sizes = ["S", "M", "L"]
+    related_products = []
 
-    # Одоогийн бараанаас бусад бараа
-    others = [
-        item for item in items
-        if item["id"] != product_id
-    ]
+    ai_success = False
+    ai_error = False
+    # AI RECOMMENDATION
+    try:
 
-    # Ижил ангиллын бараанууд
-    same_category = [
-        item for item in others
-        if item["category"] == product["category"]
-    ]
+        recommendations = recommend_products(
+            product_id,
+            limit=8
+        )
 
-    # Бусад ангиллын бараанууд
-    other_categories = [
-        item for item in others
-        if item["category"] != product["category"]
-    ]
+        # Бүтээгдэхүүнийг ID-аар олох
+        product_map = {
+            item["id"]: item
+            for item in items
+        }
 
-    # Endless slider-т харуулах 8 бараа
-    related_products = (
-        same_category + other_categories
-    )[:8]
+        for recommendation in recommendations:
 
-    return render(request, "shop/product_detail.html", {
-        "product": product,
-        "sizes": sizes,
-        "is_polo": is_polo,
-        "related_products": related_products,
-        "is_product_detail": True,
-    })
+            recommended_id = recommendation["product_id"]
 
+            if recommended_id in product_map:
+
+                recommended_item = product_map[
+                    recommended_id
+                ].copy()
+
+                recommended_item["ai_score"] = (
+                    recommendation["score"]
+                )
+
+                recommended_item["ai_percent"] = round(
+                    recommendation["score"] * 100,
+                    1
+                )
+
+                related_products.append(
+                    recommended_item
+                )
+
+        ai_success = bool(related_products)
+
+    except Exception:
+
+        ai_error = True
+
+        logger.exception("AI recommendation error")
+
+    # AI ажиллахгүй эсвэл үр дүнгүй үед
+    # ижил ангиллын бүтээгдэхүүн санал болгоно
+    if not related_products:
+
+        related_products = [
+            item for item in items
+            if item["id"] != product_id
+            and item["category"] == product["category"]
+            and not item["sold_out"]
+        ][:8]
+
+    return render(
+        request,
+        "shop/product_detail.html",
+        {
+            "product": product,
+            "sizes": sizes,
+            "is_polo": is_polo,
+            "related_products": related_products,
+            "is_product_detail": True,
+            "ai_success": ai_success,
+            "ai_error": ai_error,
+        }
+    )
 
 # HEADER-ИЙН ШУУД ХАЙЛТ
 def search_products(request):
@@ -395,9 +580,9 @@ def search_products(request):
                 matches.append({
                     "name": item["name"],
                     "price": item["price_text"],
-                    "image": static(item["image"]),
+                    "image": item["image"],
                     "url": reverse(
-                        "product_detail",
+                        "shop:product_detail",
                         args=[item["id"]]
                     ),
                 })
@@ -417,7 +602,7 @@ def cart(request):
 # БҮРТГҮҮЛЭХ
 def register(request):
     if request.user.is_authenticated:
-        return redirect("account")
+        redirect("shop:account")
 
     if request.method == "POST":
         form = UserCreationForm(request.POST)
@@ -446,7 +631,7 @@ def register(request):
 # ХЭРЭГЛЭГЧИЙН ХЭСЭГ
 def account(request):
     if not request.user.is_authenticated:
-        return redirect("login")
+        redirect("shop:login")
 
     return render(request, "shop/account.html", {
         "hide_banner": True,
@@ -462,3 +647,134 @@ def faq(request):
     return render(request, "shop/faq.html", {
         "hide_banner": True,
     })
+
+def custom_404(request, exception):
+    return render(
+        request,
+        "shop/404.html",
+        {"hide_banner": True},
+        status=404
+    )
+
+
+def category_detail(request, slug):
+
+    category = get_object_or_404(
+        Category,
+        slug=slug
+    )
+
+    url = reverse("shop:products")
+
+    return redirect(
+        f"{url}?category={category.slug}"
+    )
+
+# БҮТЭЭГДЭХҮҮН УДИРДАХ ЭРХ
+class StaffRequiredMixin(
+    LoginRequiredMixin,
+    UserPassesTestMixin
+):
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+
+# READ - БҮТЭЭГДЭХҮҮНИЙ ЖАГСААЛТ
+class ProductManageListView(
+    StaffRequiredMixin,
+    ListView
+):
+
+    model = Product
+    template_name = 'shop/product_manage.html'
+    context_object_name = 'products'
+
+    ordering = ['-created_at']
+
+    def get_queryset(self):
+        return Product.objects.select_related(
+            'category'
+        ).order_by('-created_at')
+
+
+# CREATE - БҮТЭЭГДЭХҮҮН НЭМЭХ
+class ProductCreateView(
+    StaffRequiredMixin,
+    CreateView
+):
+
+    model = Product
+    form_class = ProductForm
+    template_name = 'shop/product_form.html'
+
+    success_url = reverse_lazy('shop:product_manage')
+
+    def form_valid(self, form):
+
+        response = super().form_valid(form)
+
+        messages.success(
+            self.request,
+            'Бүтээгдэхүүн амжилттай нэмэгдлээ.'
+        )
+
+        return response
+
+
+# UPDATE - БҮТЭЭГДЭХҮҮН ЗАСАХ
+class ProductUpdateView(
+    StaffRequiredMixin,
+    UpdateView
+):
+
+    model = Product
+    form_class = ProductForm
+    template_name = 'shop/product_form.html'
+
+    success_url = reverse_lazy('shop:product_manage')
+
+    def form_valid(self, form):
+
+        response = super().form_valid(form)
+
+        messages.success(
+            self.request,
+            'Бүтээгдэхүүний мэдээлэл шинэчлэгдлээ.'
+        )
+
+        return response
+
+
+# DELETE - БҮТЭЭГДЭХҮҮН УСТГАХ
+class ProductDeleteView(
+    StaffRequiredMixin,
+    DeleteView
+):
+
+    model = Product
+    template_name = 'shop/product_confirm_delete.html'
+
+    success_url = reverse_lazy('shop:product_manage')
+
+    def form_valid(self, form):
+
+        try:
+            response = super().form_valid(form)
+
+            messages.success(
+                self.request,
+                'Бүтээгдэхүүн амжилттай устгагдлаа.'
+            )
+
+            return response
+
+        except ProtectedError:
+
+            messages.error(
+                self.request,
+                'Захиалгад бүртгэгдсэн бүтээгдэхүүнийг устгах боломжгүй.'
+            )
+
+            return redirect('shop:product_manage')
+

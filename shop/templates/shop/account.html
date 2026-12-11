@@ -1,27 +1,52 @@
-{% extends 'shop/home.html' %}
+{% extends 'shop/base.html' %}
 
 {% block title %}Миний бүртгэл | KEF CLOTHING{% endblock %}
 
 {% block content %}
+
 <main class="auth-page">
+
     <section class="auth-card">
+
         <h1>Миний бүртгэл</h1>
 
         <p class="account-greeting">
-            Сайн байна уу, <strong>{{ user.username }}</strong>!
+            Сайн байна уу, <strong>{{ user.username }}</strong>
         </p>
 
-        <a class="auth-secondary" href="{% url 'cart' %}">
+        <!-- МИНИЙ САГС -->
+        <a class="auth-secondary"
+           href="{% url 'shop:cart' %}">
             Миний сагс
         </a>
 
-        <form method="post" action="{% url 'logout' %}">
+        <!-- ЗӨВХӨН АДМИН ХЭРЭГЛЭГЧИД -->
+        {% if user.is_staff %}
+
+        <a class="auth-secondary"
+           href="{% url 'shop:product_manage' %}"
+           style="background: #111;
+                  color: white;
+                  margin: 15px 0;">
+            Бүтээгдэхүүн удирдах
+        </a>
+
+        {% endif %}
+
+        <!-- ГАРАХ -->
+        <form method="post"
+              action="{% url 'shop:logout' %}">
+
             {% csrf_token %}
 
-            <button class="black-button" type="submit">
-                ГАРАХ
+            <button type="submit" class="auth-submit">
+                Гарах
             </button>
+
         </form>
+
     </section>
+
 </main>
+
 {% endblock %}

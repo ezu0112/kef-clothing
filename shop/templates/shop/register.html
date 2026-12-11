@@ -1,4 +1,4 @@
-{% extends 'shop/home.html' %}
+{% extends 'shop/base.html' %}
 
 {% block title %}Бүртгүүлэх | KEF CLOTHING{% endblock %}
 
@@ -33,7 +33,7 @@
             </button>
         </form>
 
-        <a class="auth-secondary" href="{% url 'login' %}">
+        <a class="auth-secondary" href="{% url 'shop:login' %}">
             Бүртгэлтэй бол нэвтрэх
         </a>
     </section>

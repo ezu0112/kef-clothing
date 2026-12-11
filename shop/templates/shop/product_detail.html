@@ -1,4 +1,4 @@
-{% extends 'shop/home.html' %}
+{% extends 'shop/base.html' %}
 {% load static %}
 
 {% block title %}{{ product.name }} | KEF CLOTHING{% endblock %}
@@ -15,7 +15,7 @@
                 <!-- ҮНДСЭН ТОМ ЗУРАГ -->
                 <div class="detail-main-image">
                     <img id="detailMainImage"
-                         src="{% static product.image %}"
+                         src="{{ product.image }}"
                          alt="{{ product.name }}">
                 </div>
 
@@ -25,19 +25,19 @@
 
                     <button class="detail-thumbnail active"
                             type="button"
-                            data-image="{% static product.image %}"
+                            data-image="{{ product.image }}"
                             aria-label="Эхний зураг"
                             aria-pressed="true">
-                        <img src="{% static product.image %}"
+                        <img src="{{ product.image }}"
                              alt="">
                     </button>
 
                     <button class="detail-thumbnail"
                             type="button"
-                            data-image="{% static product.hover_image %}"
+                            data-image="{{ product.hover_image }}"
                             aria-label="Хоёр дахь зураг"
                             aria-pressed="false">
-                        <img src="{% static product.hover_image %}"
+                        <img src="{{ product.hover_image }}"
                              alt="">
                     </button>
 
@@ -78,7 +78,7 @@
                         M size өмссөн
                     </p>
                     {% else %}
-                    <p>{{ product.name }}</p>
+                    <p>{{ product.description|default:product.name }}</p>
                     {% endif %}
                 </div>
 
@@ -132,8 +132,8 @@
                             data-id="{{ product.id }}"
                             data-name="{{ product.name }}"
                             data-price="{{ product.price }}"
-                            data-image="{% static product.image %}"
-                            data-url="{% url 'product_detail' product.id %}"
+                            data-image="{{ product.image }}"
+                            data-url="{% url 'shop:product_detail' product.id %}"
                             {% if product.sold_out %}disabled{% endif %}>
                         САГСЛАХ
                     </button>
@@ -142,10 +142,14 @@
                         id="buyNowButton"
                         class="detail-order-button"
                         type="button"
-                        data-checkout-url="{% url 'checkout' %}?buy_now=1"
+                        data-checkout-url="{% url 'shop:checkout' %}?buy_now=1"
                         {% if product.sold_out %}disabled{% endif %}
                     >
-                        {% if product.sold_out %}ДУУССАН{% else %}ЗАХИАЛАХ{% endif %}
+                        {% if product.sold_out %}
+                            ДУУССАН
+                        {% else %}
+                            ЗАХИАЛАХ
+                        {% endif %}
                     </button>
 
                 </div>
@@ -191,7 +195,39 @@
         <section class="featured-section related-section"
                  aria-labelledby="relatedTitle">
 
-            <h2 id="relatedTitle">Төстэй бүтээгдэхүүн</h2>
+            <h2 id="relatedTitle">
+                {% if ai_success %}
+                    AI санал болгож буй бүтээгдэхүүн
+                {% else %}
+                    Төстэй бүтээгдэхүүн
+                {% endif %}
+            </h2>
+
+            {% if ai_error %}
+
+            <p style="text-align: center;
+                    color: #777;
+                    font-size: 14px;
+                    margin-bottom: 20px;">
+
+                AI зөвлөмж түр хугацаанд ажиллахгүй байна.
+                Ижил ангиллын бүтээгдэхүүнүүдийг санал болгож байна.
+
+            </p>
+
+            {% endif %}
+
+            {% if ai_success %}
+            <p style="text-align: center;
+                    color: #777;
+                    font-size: 14px;
+                    margin-bottom: 25px;">
+
+                Таны үзэж буй бүтээгдэхүүнд үндэслэн
+                хиймэл оюунаар санал болголоо.
+
+            </p>
+            {% endif %}
 
             <div class="featured-slider"
                  tabindex="0"
@@ -199,17 +235,17 @@
 
                 {% for item in related_products %}
                 <a class="product-card{% if item.sold_out %} sold-out{% endif %}"
-                   href="{% url 'product_detail' item.id %}">
+                   href="{% url 'shop:product_detail' item.id %}">
 
                     <div class="product-image">
 
                         <img class="image-main"
-                             src="{% static item.image %}"
+                             src="{{ item.image }}"
                              alt="{{ item.name }}"
                              loading="lazy">
 
                         <img class="image-hover"
-                             src="{% static item.hover_image %}"
+                             src="{{ item.hover_image }}"
                              alt=""
                              aria-hidden="true"
                              loading="lazy">
@@ -229,7 +265,17 @@
 
                     </div>
 
-                    <h3>{{ item.name }}</h3>
+                    {% if ai_success %}
+
+                    <p style="font-size: 12px;
+                            color: #39804a;
+                            margin: 5px 0;">
+
+                        AI тохирол: {{ item.ai_percent }}%
+
+                    </p>
+
+                    {% endif %}
 
                     {% if item.old_price %}
                     <p class="product-price sale-price">
@@ -243,6 +289,9 @@
                     {% endif %}
 
                 </a>
+
+                {% empty %}
+                <p>Төстэй бүтээгдэхүүн одоогоор байхгүй байна.</p>
                 {% endfor %}
 
             </div>

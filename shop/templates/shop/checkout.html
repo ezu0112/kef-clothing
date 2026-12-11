@@ -8,12 +8,12 @@
     <div class="container">
         <div class="order-heading">
             <h1>Захиалга</h1>
-            <a class="order-cart-link" href="{% url 'cart' %}">Сагс</a>
+            <a class="order-cart-link" href="{% url 'shop:cart' %}">Сагс</a>
         </div>
 
         <p id="orderEmpty" hidden>
             Таны сагс хоосон байна.
-            <a href="{% url 'products' %}">Бүтээгдэхүүн үзэх</a>
+            <a href="{% url 'shop:products' %}">Бүтээгдэхүүн үзэх</a>
         </p>
 
         <div id="orderLayout" class="order-layout">
@@ -323,7 +323,7 @@
         Үзүүлэн хувилбар: бодит төлбөр хийгдээгүй,
         захиалга серверт илгээгдээгүй.
     </p>
-    <a class="order-primary" href="{% url 'home' %}">
+    <a class="order-primary" href="{% url 'shop:home' %}">
         Нүүр хуудас руу буцах
     </a>
 </dialog>

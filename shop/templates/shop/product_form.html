@@ -1,0 +1,160 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}
+Бүтээгдэхүүн бүртгэх | KEF CLOTHING
+{% endblock %}
+
+{% block content %}
+
+<style>
+    .product-form-page {
+        max-width: 850px;
+        margin: 50px auto;
+        padding: 30px;
+    }
+
+    .product-form-page h1 {
+        font-weight: 500;
+        margin-bottom: 30px;
+    }
+
+    .product-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+    }
+
+    .product-field label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+    }
+
+    .product-field .form-control,
+    .product-field .form-select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px;
+        border: 1px solid #ccc;
+        background: white;
+    }
+
+    .product-field textarea {
+        resize: vertical;
+    }
+
+    .product-field.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .field-error {
+        color: #b91c1c;
+        font-size: 13px;
+        margin-top: 5px;
+    }
+
+    .form-help {
+        font-size: 12px;
+        color: #777;
+        margin-top: 5px;
+    }
+
+    .product-form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 30px;
+    }
+
+    .product-save {
+        border: 1px solid #111;
+        background: #111;
+        color: white;
+        padding: 14px 30px;
+        cursor: pointer;
+    }
+
+    .product-cancel {
+        border: 1px solid #111;
+        color: #111;
+        padding: 14px 30px;
+        text-decoration: none;
+    }
+
+    @media (max-width: 600px) {
+        .product-form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .product-form-page {
+            padding: 20px;
+            margin: 20px auto;
+        }
+    }
+</style>
+
+<main class="product-form-page">
+
+    {% if object %}
+    <h1>Бүтээгдэхүүн засах</h1>
+    {% else %}
+    <h1>Шинэ бүтээгдэхүүн нэмэх</h1>
+    {% endif %}
+
+    <form method="POST"
+          enctype="multipart/form-data">
+
+        {% csrf_token %}
+
+        {% for error in form.non_field_errors %}
+        <p class="field-error">{{ error }}</p>
+        {% endfor %}
+
+        <div class="product-form-grid">
+
+            {% for field in form %}
+
+            <div class="product-field{% if field.name == 'description' %} full-width{% endif %}">
+
+                {{ field.label_tag }}
+
+                {{ field }}
+
+                {% if field.help_text %}
+                <p class="form-help">
+                    {{ field.help_text }}
+                </p>
+                {% endif %}
+
+                {% for error in field.errors %}
+                <p class="field-error">
+                    {{ error }}
+                </p>
+                {% endfor %}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="product-form-actions">
+
+            <button type="submit"
+                    class="product-save">
+                ХАДГАЛАХ
+            </button>
+
+            <a class="product-cancel"
+               href="{% url 'shop:product_manage' %}">
+                ЦУЦЛАХ
+            </a>
+
+        </div>
+
+    </form>
+
+</main>
+
+{% endblock %}
