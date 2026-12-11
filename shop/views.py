@@ -9,6 +9,7 @@ from django.contrib.auth.forms import UserCreationForm
 from .models import Category, Product
 from .recommendation import recommend_products
 import logging
+from django.db import IntegrityError, transaction
 from django.db.models import Q, F
 from django.templatetags.static import static
 from django.conf import settings
@@ -615,19 +616,28 @@ def cart(request):
 # БҮРТГҮҮЛЭХ
 def register(request):
     if request.user.is_authenticated:
-        redirect("shop:account")
+        return redirect("shop:account")
 
     if request.method == "POST":
         form = UserCreationForm(request.POST)
 
         if form.is_valid():
-            user = form.save()
-            auth_login(
-                request,
-                user,
-                backend="django.contrib.auth.backends.ModelBackend"
-            )
-            return redirect("account")
+            try:
+                with transaction.atomic():
+                    user = form.save()
+            except IntegrityError:
+                logger.exception("Registration integrity error")
+                form.add_error(
+                    "username",
+                    "Бүртгэхэд алдаа гарлаа. Нэвтрэх нэр давхардсан байж болзошгүй."
+                )
+            else:
+                auth_login(
+                    request,
+                    user,
+                    backend="django.contrib.auth.backends.ModelBackend"
+                )
+                return redirect("shop:account")
     else:
         form = UserCreationForm()
 
@@ -785,5 +795,5 @@ class ProductDeleteView(
                 'Захиалгад бүртгэгдсэн бүтээгдэхүүнийг устгах боломжгүй.'
             )
 
-            return redirect('shop:product_manage')
+            return redirect('shop:account')
 
