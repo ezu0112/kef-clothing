@@ -16,13 +16,19 @@
             <div class="header-actions">
 
                 <!-- ХАЙЛТ -->
-                <button id="openSearch" class="header-icon-button" type="button" aria-label="Бараа хайх">
+                <button id="openSearch"
+                        class="header-icon-button"
+                        type="button"
+                        aria-label="Бараа хайх">
                     <img src="{% static 'shop/images/haih.png' %}"
                          alt="">
                 </button>
 
                 <!-- ХЭРЭГЛЭГЧ -->
-                <a href="{% url 'shop:account' %}" class="header-icon-button" aria-label="Хэрэглэгчийн хэсэг">
+                <a class="header-icon-button"
+                   href="{% if user.is_authenticated %}{% url 'shop:account' %}{% else %}{% url 'shop:login' %}{% endif %}"
+                   aria-label="Хэрэглэгчийн бүртгэл">
+
                     <img src="{% static 'shop/images/hun.png' %}"
                          alt="">
                 </a>
@@ -30,8 +36,11 @@
                 <!-- САГС -->
                 <div class="header-cart-wrapper">
 
-                    <button id="openCart" class="header-icon-button" type="button"
-                        aria-expanded="false" aria-controls="miniCart">
+                    <button id="openCart"
+                            class="header-icon-button"
+                            type="button"
+                            aria-expanded="false"
+                            aria-controls="miniCart">
 
                         <img src="{% static 'shop/images/sags.png' %}"
                              alt="">

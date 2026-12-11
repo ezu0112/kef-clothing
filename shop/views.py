@@ -10,7 +10,8 @@ from .models import Category, Product
 from .recommendation import recommend_products
 import logging
 from django.db.models import Q, F
-
+from django.templatetags.static import static
+from django.conf import settings
 logger = logging.getLogger(__name__)
 from django.views.generic import (
     ListView,
@@ -18,7 +19,7 @@ from django.views.generic import (
     UpdateView,
     DeleteView
 )
-
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import (
     LoginRequiredMixin,
     UserPassesTestMixin
@@ -247,6 +248,16 @@ def legacy_catalog():
 
     return items, categories
 
+def product_image_url(image):
+    if not image:
+        return ""
+
+    filename = image.name.split("/")[-1]
+
+    if (settings.BASE_DIR / "shop" / "static" / "shop" / "images" / filename).exists():
+        return static(f"shop/images/{filename}")
+
+    return image.url
 
 def get_catalog(products=None):
 
@@ -300,8 +311,10 @@ def get_catalog(products=None):
 
             'discount': discount,
 
-            'image': image_url,
-            'hover_image': hover_url,
+            'image': product_image_url(product.image),
+            'hover_image': product_image_url(
+                product.hover_image or product.image
+            ),
 
             'category': product.category.slug,
 
@@ -629,13 +642,9 @@ def register(request):
 
 
 # ХЭРЭГЛЭГЧИЙН ХЭСЭГ
+@login_required(login_url='shop:login')
 def account(request):
-    if not request.user.is_authenticated:
-        redirect("shop:login")
-
-    return render(request, "shop/account.html", {
-        "hide_banner": True,
-    })
+    return render(request, 'shop/account.html')
 
 
 def checkout(request):

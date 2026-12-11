@@ -3,8 +3,10 @@
 {% block title %}Нэвтрэх | KEF CLOTHING{% endblock %}
 
 {% block content %}
+
 <main class="auth-page">
     <section class="auth-card">
+
         <h1>Нэвтрэх</h1>
 
         {% if form.errors %}
@@ -13,10 +15,12 @@
         </p>
         {% endif %}
 
-        <form method="post">
+        <form method="post" action="{% url 'shop:login' %}">
+
             {% csrf_token %}
 
             <label for="loginUsername">Нэвтрэх нэр</label>
+
             <input id="loginUsername"
                    type="text"
                    name="username"
@@ -25,6 +29,7 @@
                    required>
 
             <label for="loginPassword">Нууц үг</label>
+
             <input id="loginPassword"
                    type="password"
                    name="password"
@@ -38,17 +43,22 @@
             <button class="black-button" type="submit">
                 НЭВТРЭХ
             </button>
+
         </form>
 
         <div class="auth-divider">эсвэл</div>
 
-        <a class="auth-secondary" href="{% url 'shop:register' %}">
+        <a class="auth-secondary"
+           href="{% url 'shop:register' %}">
             Шинээр бүртгүүлэх
         </a>
 
-        <a class="auth-secondary" href="{% url 'shop:products' %}">
+        <a class="auth-secondary"
+           href="{% url 'shop:products' %}">
             Зочноор үргэлжлүүлэх
         </a>
+
     </section>
 </main>
+
 {% endblock %}
